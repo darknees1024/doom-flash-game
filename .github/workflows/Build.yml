@@ -1,0 +1,43 @@
+
+name: Build DOOM SWF
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ant
+
+      - name: Download Flex SDK
+        run: |
+          wget https://dlcdn.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.tar.gz
+          tar -xzf apache-flex-sdk-4.16.1-bin.tar.gz
+
+      - name: Install Flash dependencies
+        run: |
+          cd apache-flex-sdk-4.16.1-bin
+          ant -f installer.xml -Dflash.sdk.version=32.0 -Dair.donot.ask=true
+
+      - name: Compile DOOM
+        run: |
+          mkdir -p dist
+          apache-flex-sdk-4.16.1-bin/bin/mxmlc \
+            -output=dist/doom.swf Main.as
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOOM-FLASH
+          path: dist/doom.swf
